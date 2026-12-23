@@ -1,0 +1,50 @@
+name: Apply sequential object unlocks
+
+on:
+  push:
+    paths:
+      - ".github/workflows/apply-sequential-unlock.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Patch experience
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("aniversario_sofia_v20/index.html")
+          s = p.read_text(encoding="utf-8")
+          reps = [
+              ("let sel=null,yaw=0,pit=0,arr=null,andou=0,fim=false,lidos=new Set(),passo=0;try{lidos=new Set(JSON.parse(localStorage.getItem('sofia2'))||[])}catch(e){}",
+               "let sel=null,yaw=0,pit=0,arr=null,andou=0,fim=false,lidos=new Set(),passo=0;"),
+              (".lido{border-color:#56847D}.lido::after{content:'✓';position:absolute;top:2px;right:5px;color:#7fc4a8}",
+               ".lido{border-color:#56847D}.lido::after{content:'✓';position:absolute;top:2px;right:5px;color:#7fc4a8}\n.nav:disabled{opacity:.3;filter:grayscale(1);cursor:not-allowed}.nav:disabled::after{content:'🔒';position:absolute;top:2px;right:5px;font-size:12px;opacity:.9}"),
+              ("function geral(){const som=icone(m.paused?'mudo':'som','Música',()=>{m.paused?m.play():m.pause();som.firstChild.outerHTML=svg(m.paused?'mudo':'som')});\nmenu(...obj.map(o=>{const b=icone(o.nome,o.nome,()=>abrir(o));if(lidos.has(o.nome))b.classList.add('lido');return b}),...(lidos.size>11?[icone('bolo','Bolo',irBolo),icone('cred','Créditos',iniciarCreditos)]:[]),som)}",
+               "function geral(){const som=icone(m.paused?'mudo':'som','Música',()=>{m.paused?m.play():m.pause();som.firstChild.outerHTML=svg(m.paused?'mudo':'som')});\nmenu(...obj.map((o,i)=>{const b=icone(o.nome,o.nome,()=>abrir(o));if(lidos.has(o.nome))b.classList.add('lido');if(i>lidos.size)b.disabled=true;return b}),...(lidos.size===obj.length?[icone('bolo','Bolo',irBolo),icone('cred','Créditos',iniciarCreditos)]:[]),som)}"),
+              ("function abrir(o){fechar();sel=o;passo=0;const a=o.a;",
+               "function abrir(o){if(obj.indexOf(o)>lidos.size)return;fechar();sel=o;passo=0;const a=o.a;"),
+              ("function concluir(){const antes=lidos.size;lidos.add(sel.nome);try{localStorage.setItem('sofia2',JSON.stringify([...lidos]))}catch(e){}fechar();if(antes<12&&lidos.size===12)iniciarCreditos()}",
+               "function concluir(){lidos.add(sel.nome);fechar();if(lidos.size===obj.length)iniciarCreditos()}")
+          ]
+          for old, new in reps:
+              count = s.count(old)
+              if count != 1:
+                  raise SystemExit(f"Expected one match, found {count}: {old[:90]}")
+              s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+      - name: Commit patch and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/apply-sequential-unlock.yml
+          git add aniversario_sofia_v20/index.html
+          git commit -m "Add sequential unlock progression for birthday objects"
+          git push origin HEAD:main

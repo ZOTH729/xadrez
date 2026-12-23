@@ -471,6 +471,8 @@ let rel;o=parente('Pai',3,2.3,'Abrir o relógio',()=>rel(true),()=>rel(false),(t
 let peca;const encaixe=k=>{peca.position.set(.3*(1-k),.07+.5*k+Math.sin(Math.PI*k)*.15,.12*(1-k));peca.rotation.y=.5*(1-k)};const soltar=()=>{peca.position.set(.3,.07,.12);peca.rotation.set(0,.5,0)};
 o=parente('Lucas',4,.6,'Encaixar a peça',o=>{mover(encaixe,1.2);depoisDe(o,1200,()=>mover(k=>o.g.scale.setScalar(1+.08*Math.sin(Math.PI*k)),.5))},()=>{soltar();fam.Lucas.g.scale.setScalar(1)},(t,o)=>o.g.children[0].rotation.z=Math.sin(t*1.5)*.012);
 solido(o.g,'blocos',.55,0,0,0,.12);peca=bx(o.g,.09,.09,.09,M_('#fff',.6,0,{map:cv(128,128,g=>{g.fillStyle='#d9a45b';g.fillRect(0,0,128,128);g.fillStyle='#c22b2b';g.font='bold 96px Georgia';g.textAlign='center';g.fillText('S',64,98)})}),0,0,0);soltar();
+// Vivian fica por último na ordem dos botões e no desbloqueio sequencial.
+const indiceVivian=obj.findIndex(item=>item.nome==='Vivian');if(indiceVivian!==-1)obj.push(obj.splice(indiceVivian,1)[0]);
 for(const x of [-3,3]){const l=new T.PointLight(0xffb878,2.5,6,2);l.position.set(x,2.8,2.4);l.layers.enable(1);S.add(l)}
 // personagens na tela da TV
 const tvW=.45*AS.tvOn,bonecos=['sp1','sp2'].map((k,i)=>{const s=liso(fam.Ycaro.g,k,.13*AS[k],.13,(i?.02:-.17)*tvW,.22,.045);s.material.emissive.set(0x999999);s.material.emissiveMap=s.material.map;s.visible=false;return s});

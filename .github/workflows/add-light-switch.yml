@@ -1,0 +1,58 @@
+name: Add dark room light switch
+on:
+  push:
+    paths:
+      - ".light-switch-trigger"
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply transition scene
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("aniversario_sofia_v20/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = """ entrar();await espera(500);nivel(0,.4);intro.style.opacity=0;
+           m.muted=false;m.currentTime=0;m.volume=0;m.play().catch(()=>{});let k=0;const sobe=setInterval(()=>{m.volume=.7*Math.min(1,++k/30);if(k>=30)clearInterval(sobe)},100);
+           await espera(1000);intro.remove();setTimeout(()=>ac&&ac.close(),1500);"""
+          new = """ entrar();await espera(500);nivel(0,.4);
+           await dizer('Está escuro.');await espera(900);
+           await dizer('Silencioso...');await espera(1100);
+           await dizer('Esse clima é bom às vezes.');await espera(1500);
+           await dizer('Mas que tal acendermos a luz?');await espera(500);
+           const interruptor=document.createElement('button');interruptor.type='button';interruptor.className='interruptor';interruptor.setAttribute('aria-label','Acender a luz');interruptor.innerHTML='<span class="interruptor-base"><span class="interruptor-alavanca"></span></span>';
+           op.replaceChildren(interruptor);
+           await new Promise(resolve=>{interruptor.addEventListener('click',resolve,{once:true})});
+           interruptor.classList.add('ligado');await espera(350);
+           intro.style.opacity=0;
+           m.muted=false;m.currentTime=0;m.volume=0;m.play().catch(()=>{});let k=0;const sobe=setInterval(()=>{m.volume=.7*Math.min(1,++k/30);if(k>=30)clearInterval(sobe)},100);
+           await espera(1000);intro.remove();setTimeout(()=>ac&&ac.close(),1500);"""
+          if s.count(old) != 1:
+              raise SystemExit("Trecho da abertura não encontrado de forma única. Abortando.")
+          if s.count("</style>") != 1:
+              raise SystemExit("Bloco de estilo inesperado. Abortando.")
+          css = """
+          /* Cena de transição: interruptor antes da revelação da sala. */
+          #op:has(.interruptor){bottom:50%;transform:translateY(50%)}
+          #intro .interruptor{width:72px;height:116px;padding:9px!important;margin:0;border:1px solid #9a805c!important;border-radius:8px!important;background:linear-gradient(145deg,#34302b,#171615)!important;box-shadow:0 8px 30px #000b,inset 0 1px 2px #ffffff20!important;display:grid;place-items:center;opacity:0;animation:interruptor-entrada 1.5s ease forwards;cursor:pointer}
+          .interruptor-base{width:35px;height:78px;position:relative;border:1px solid #6e6250;border-radius:5px;background:linear-gradient(90deg,#151515,#39352f 48%,#171615);box-shadow:inset 0 2px 5px #000b;display:block}
+          .interruptor-alavanca{position:absolute;left:5px;top:7px;width:23px;height:29px;border:1px solid #b9a98d;border-radius:4px;background:linear-gradient(135deg,#e4d9c4,#8d806a);box-shadow:0 2px 5px #000b;transition:top .28s ease,background .28s ease}
+          #intro .interruptor.ligado .interruptor-alavanca{top:41px;background:linear-gradient(135deg,#fff2c8,#b59b63)}
+          @keyframes interruptor-entrada{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+          @media(prefers-reduced-motion:reduce){#intro .interruptor{animation:none;opacity:1}}
+          """
+          s = s.replace(old, new).replace("</style>", css + "</style>")
+          p.write_text(s, encoding="utf-8")
+          Path(".light-switch-trigger").unlink(missing_ok=True)
+          Path(".github/workflows/add-light-switch.yml").unlink(missing_ok=True)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aniversario_sofia_v20/index.html .light-switch-trigger .github/workflows/add-light-switch.yml
+          git commit -m "Add dark room light switch reveal"
+          git push

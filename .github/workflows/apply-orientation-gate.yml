@@ -1,0 +1,70 @@
+name: Apply mobile orientation gate
+on:
+  push:
+    paths:
+      - '.orientation-gate-trigger'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch orientation gate
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("aniversario_sofia_v20/index.html")
+          s = p.read_text(encoding="utf-8")
+          css = """
+          #orientacao{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:24px;box-sizing:border-box;background:#070405;color:#eef;text-align:center;font:clamp(22px,5vw,34px)/1.25 var(--vcr);letter-spacing:.04em}
+          #orientacao[hidden]{display:none!important}
+          @media (max-width:900px) and (pointer:coarse) and (orientation:portrait){#orientacao{display:flex}}
+          #orientacao svg{width:76px;height:76px;fill:none;stroke:#eef;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:girar-celular 2s ease-in-out infinite}
+          @keyframes girar-celular{0%,15%{transform:rotate(0)}65%,85%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
+          @media(prefers-reduced-motion:reduce){#orientacao svg{animation:none;transform:rotate(90deg)}}
+          """
+          markup = '<div id="orientacao" role="alert" aria-live="polite" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="54" rx="4"/><path d="M28 11h8M29 52h6"/></svg><div>Coloque o celular<br>no modo horizontal<br>para continuar.</div></div>'
+          if 'id="orientacao"' not in s:
+              if '</style>' not in s:
+                  raise SystemExit("CSS closing tag not found")
+              s = s.replace('</style>', css + '</style>', 1)
+              pos = s.index('</style>') + len('</style>')
+              s = s[:pos] + markup + s[pos:]
+          gate = """async function aguardarHorizontal(){
+           const celular=matchMedia('(max-width:900px) and (pointer:coarse)').matches;
+           if(!celular)return;
+           const aviso=document.querySelector('#orientacao'),paisagem=()=>matchMedia('(orientation:landscape)').matches;
+           if(paisagem()){aviso.hidden=true;return}
+           aviso.hidden=false;
+           await new Promise(resolve=>{
+            const verificar=()=>{
+             if(!paisagem())return;
+             aviso.hidden=true;
+             window.removeEventListener('resize',verificar);
+             window.removeEventListener('orientationchange',verificar);
+             screen.orientation?.removeEventListener?.('change',verificar);
+             resolve();
+            };
+            window.addEventListener('resize',verificar);
+            window.addEventListener('orientationchange',verificar);
+            screen.orientation?.addEventListener?.('change',verificar);
+            verificar();
+           });
+          }
+          """
+          start = '(async()=>{\\n await espera(1800);'
+          if 'await aguardarHorizontal();' not in s:
+              if start not in s:
+                  raise SystemExit("Startup insertion point not found")
+              s = s.replace(start, gate + '(async()=>{\\n await aguardarHorizontal();\\n await espera(1800);', 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+      - name: Commit updated site and clean temporary files
+        run: |
+          rm -f .orientation-gate-trigger .github/workflows/apply-orientation-gate.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aniversario_sofia_v20/index.html .orientation-gate-trigger .github/workflows/apply-orientation-gate.yml
+          git commit -m "Add mobile landscape orientation gate"
+          git push

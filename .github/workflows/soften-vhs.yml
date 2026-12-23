@@ -1,0 +1,48 @@
+name: Soften VHS overlay
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/soften-vhs.yml
+permissions:
+  contents: write
+jobs:
+  soften:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Adjust VHS styling
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("aniversario_sofia_v20/index.html")
+          s = p.read_text()
+          replacements = [
+              ("#p,#cr{text-shadow:2px 0 #ff2a5a66,-2px 0 #22d3ee66!important}", "#p,#cr{text-shadow:0 1px 2px #0008!important}"),
+              ("#fita canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.07;image-rendering:pixelated}", "#fita canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.025;image-rendering:pixelated}"),
+              ("#fita:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0005 2px 4px);box-shadow:inset 0 0 14vmin #000d}", "#fita:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#00000012 0%,transparent 18%,transparent 82%,#00000020 100%);box-shadow:inset 0 0 9vmin #0006}"),
+              ("#fita i{position:absolute;left:0;right:0;height:9vh;background:linear-gradient(#0000,#ffffff12,#0000);animation:faixa 7s linear infinite}", "#fita i{position:absolute;left:0;right:0;height:3vh;opacity:.35;background:linear-gradient(180deg,transparent,#ffffff0b,transparent);filter:blur(8px);animation:faixa 12s linear infinite}"),
+              ("#hud{position:absolute;left:18px;top:calc(14px + env(safe-area-inset-top));font:22px/1 var(--vcr);color:#eef;white-space:pre;text-shadow:2px 0 #ff2a5a99,-2px 0 #22d3ee99;opacity:.8}", "#hud{position:absolute;left:18px;top:calc(14px + env(safe-area-inset-top));font:22px/1 var(--vcr);color:#eef;white-space:pre;text-shadow:0 1px 3px #0009;opacity:.72}"),
+              ("#intro{position:fixed;inset:0;z-index:40;background:#000;color:#eef;overflow:hidden;font:clamp(24px,5vmin,40px)/1.25 var(--vcr);text-shadow:2px 0 #ff2a5a99,-2px 0 #22d3ee99;transition:opacity .9s}", "#intro{position:fixed;inset:0;z-index:40;background:#000;color:#eef;overflow:hidden;font:clamp(24px,5vmin,40px)/1.25 var(--vcr);text-shadow:0 1px 3px #0009;transition:opacity .9s}"),
+              (".bar button,#intro button{background:#0b0c10d9!important;color:#eef!important;border:2px solid #eef!important;border-radius:0!important;box-shadow:3px 0 #ff2a5a88,-3px 0 #22d3ee88!important;text-shadow:2px 0 #ff2a5a99,-2px 0 #22d3ee99;cursor:pointer}", ".bar button,#intro button{background:#0b0c10d9!important;color:#eef!important;border:2px solid #eef!important;border-radius:0!important;box-shadow:0 1px 5px #0008!important;text-shadow:0 1px 2px #0008;cursor:pointer}"),
+          ]
+          for old, new in replacements:
+              count = s.count(old)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one match, found {count}: {old[:70]}")
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+      - name: Commit styling update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aniversario_sofia_v20/index.html
+          git commit -m "Soften global VHS overlay"
+          git push
+      - name: Remove temporary workflow
+        if: always()
+        run: |
+          git rm .github/workflows/soften-vhs.yml || true
+          git diff --cached --quiet || git commit -m "Remove temporary VHS patch workflow"
+          git push || true

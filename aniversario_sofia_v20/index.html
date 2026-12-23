@@ -96,7 +96,14 @@ canvas{filter:saturate(1.2) contrast(1.06)}
 @keyframes vhs-tracking{0%,76%,100%{transform:translateY(0);opacity:.13}77%{transform:translateY(2px);opacity:.28}78%{transform:translateY(-1px);opacity:.1}79%{transform:translateY(0);opacity:.2}93%{transform:translateY(0);opacity:.16}94%{transform:translateY(1px);opacity:.25}95%{transform:translateY(0);opacity:.13}}
 @media(prefers-reduced-motion:reduce){#fita:after{animation:none}}
 
-</style>
+
+#orientacao{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:24px;box-sizing:border-box;background:#070405;color:#eef;text-align:center;font:clamp(22px,5vw,34px)/1.25 var(--vcr);letter-spacing:.04em}
+#orientacao[hidden]{display:none!important}
+@media (max-width:900px) and (pointer:coarse) and (orientation:portrait){#orientacao{display:flex}}
+#orientacao svg{width:76px;height:76px;fill:none;stroke:#eef;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:girar-celular 2s ease-in-out infinite}
+@keyframes girar-celular{0%,15%{transform:rotate(0)}65%,85%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){#orientacao svg{animation:none;transform:rotate(90deg)}}
+</style><div id="orientacao" role="alert" aria-live="polite" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="54" rx="4"/><path d="M28 11h8M29 52h6"/></svg><div>Coloque o celular<br>no modo horizontal<br>para continuar.</div></div>
 <div id="intro"><div class="cena" id="piso"></div><div class="cena" id="palco"><div id="tvbox"><div id="tela"><canvas width="96" height="72"></canvas><pre>PLAY ▶
 SP<b>VCR TAPE
 <span id="tc">00:00:00:00</span></b><s>VOLUME
@@ -547,8 +554,29 @@ const nivel=(v,s)=>{if(ganho)ganho.gain.setTargetAtTime(v,ac.currentTime,s)};
 async function dizer(t){fala.textContent='';if(calmo){fala.textContent=t;return}for(const c of t){fala.textContent+=c;await espera(c==='.'||c==='!'||c==='?'?320:55)}}
 const botoes=(...l)=>new Promise(ok=>op.replaceChildren(...l.map(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{chiado();op.replaceChildren();ok(t)};return b})));
 const toque=el=>new Promise(ok=>el.onclick=()=>{el.onclick=null;op.replaceChildren();ok()});
+async function aguardarHorizontal(){
+ const celular=matchMedia('(max-width:900px) and (pointer:coarse)').matches;
+ if(!celular)return;
+ const aviso=document.querySelector('#orientacao'),paisagem=()=>matchMedia('(orientation:landscape)').matches;
+ if(paisagem()){aviso.hidden=true;return}
+ aviso.hidden=false;
+ await new Promise(resolve=>{
+  const verificar=()=>{
+   if(!paisagem())return;
+   aviso.hidden=true;
+   window.removeEventListener('resize',verificar);
+   window.removeEventListener('orientationchange',verificar);
+   screen.orientation?.removeEventListener?.('change',verificar);
+   resolve();
+  };
+  window.addEventListener('resize',verificar);
+  window.addEventListener('orientationchange',verificar);
+  screen.orientation?.addEventListener?.('change',verificar);
+  verificar();
+ });
+}
 (async()=>{
- await espera(1800);await dizer('Ah, você veio!');await espera(1100);await dizer('como se sente hoje?');
+ await aguardarHorizontal();await espera(1800);await dizer('Ah, você veio!');await espera(1100);await dizer('como se sente hoje?');
  const r=await botoes('bem','meio mal...');
  await dizer(r==='bem'?'que bom! então hoje vai ficar melhor ainda.':'poxa... fica aqui um pouquinho. acho que sei o que pode ajudar.');await espera(1400);
  await dizer('pega a fita VHS que tá atrás de você?');await botoes('olhar para trás');

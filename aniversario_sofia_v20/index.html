@@ -135,6 +135,15 @@ canvas{filter:saturate(1.2) contrast(1.06)}
 }
 /* TV: reserva espaço inferior para os botões de continuar, sem sobreposição */
 #p.crt{top:6%!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;max-height:none!important;height:auto!important;overflow-y:auto}
+
+/* Cena de transição: interruptor antes da revelação da sala. */
+#op:has(.interruptor){bottom:50%;transform:translateY(50%)}
+#intro .interruptor{width:72px;height:116px;padding:9px!important;margin:0;border:1px solid #9a805c!important;border-radius:8px!important;background:linear-gradient(145deg,#34302b,#171615)!important;box-shadow:0 8px 30px #000b,inset 0 1px 2px #ffffff20!important;display:grid;place-items:center;opacity:0;animation:interruptor-entrada 1.5s ease forwards;cursor:pointer}
+.interruptor-base{width:35px;height:78px;position:relative;border:1px solid #6e6250;border-radius:5px;background:linear-gradient(90deg,#151515,#39352f 48%,#171615);box-shadow:inset 0 2px 5px #000b;display:block}
+.interruptor-alavanca{position:absolute;left:5px;top:7px;width:23px;height:29px;border:1px solid #b9a98d;border-radius:4px;background:linear-gradient(135deg,#e4d9c4,#8d806a);box-shadow:0 2px 5px #000b;transition:top .28s ease,background .28s ease}
+#intro .interruptor.ligado .interruptor-alavanca{top:41px;background:linear-gradient(135deg,#fff2c8,#b59b63)}
+@keyframes interruptor-entrada{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#intro .interruptor{animation:none;opacity:1}}
 </style><div id="orientacao" role="alert" aria-live="polite" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="54" rx="4"/><path d="M28 11h8M29 52h6"/></svg><div>Coloque o celular<br>no modo horizontal<br>para continuar.</div></div>
 <div id="intro"><div class="cena" id="piso"></div><div class="cena" id="palco"><div id="tvbox"><div id="tela"><canvas width="96" height="72"></canvas><pre>PLAY ▶
 SP<b>VCR TAPE
@@ -629,7 +638,16 @@ async function aguardarHorizontal(){
  tvb.style.transform=`translate(${innerWidth/2-(b.left+b.width/2)}px,${innerHeight/2-(b.top+b.height/2)}px) scale(${s})`;
  await espera(calmo?200:2400);
  q('#tela pre').style.display='none';q('#tela canvas').style.opacity=1;nivel(.05,.05);
- entrar();await espera(500);nivel(0,.4);intro.style.opacity=0;
+ entrar();await espera(500);nivel(0,.4);
+ await dizer('Está escuro.');await espera(900);
+ await dizer('Silencioso...');await espera(1100);
+ await dizer('Esse clima é bom às vezes.');await espera(1500);
+ await dizer('Mas que tal acendermos a luz?');await espera(500);
+ const interruptor=document.createElement('button');interruptor.type='button';interruptor.className='interruptor';interruptor.setAttribute('aria-label','Acender a luz');interruptor.innerHTML='<span class="interruptor-base"><span class="interruptor-alavanca"></span></span>';
+ op.replaceChildren(interruptor);
+ await new Promise(resolve=>{interruptor.addEventListener('click',resolve,{once:true})});
+ interruptor.classList.add('ligado');await espera(350);
+ intro.style.opacity=0;
  m.muted=false;m.currentTime=0;m.volume=0;m.play().catch(()=>{});let k=0;const sobe=setInterval(()=>{m.volume=.7*Math.min(1,++k/30);if(k>=30)clearInterval(sobe)},100);
  await espera(1000);intro.remove();setTimeout(()=>ac&&ac.close(),1500);
 })();

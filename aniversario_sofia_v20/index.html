@@ -600,7 +600,8 @@ function*encerramento(){estado='CREDITS_FINISHED';sel=null;conf.visible=false;pa
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,espera=ms=>new Promise(r=>setTimeout(r,ms));
 const chuva=[q('#fita canvas'),q('#tela canvas')].map(c=>{const g=c.getContext('2d'),d=g.createImageData(c.width,c.height);return()=>{for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255}g.putImageData(d,0,0)}});
 const t0=Date.now(),p2=n=>String(n).padStart(2,'0'),tc=()=>{const s=(Date.now()-t0)/1000|0;return p2(s/3600|0)+':'+p2((s/60|0)%60)+':'+p2(s%60)+':'+p2((Date.now()-t0)/40%25|0)};
-setInterval(()=>{if(!calmo)chuva[0]();if(tvb.isConnected){chuva[1]();q('#tc').textContent=tc()}q('#hud').textContent='PLAY ▶  SP\n'+tc().slice(0,8)},90);
+if(!calmo||tvb.isConnected)setInterval(()=>{if(!calmo)chuva[0]();if(tvb.isConnected)chuva[1]()},250);
+setInterval(()=>{if(tvb.isConnected)q('#tc').textContent=tc();q('#hud').textContent='PLAY ▶  SP\n'+tc().slice(0,8)},90);
 // chiado bem baixinho (começa no primeiro toque)
 let ac,ganho;
 function chiado(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;s.loop=true;ganho=ac.createGain();ganho.gain.value=.008;s.connect(ganho).connect(ac.destination);s.start()}

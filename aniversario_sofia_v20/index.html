@@ -133,6 +133,8 @@ canvas{filter:saturate(1.2) contrast(1.06)}
   #tvbox{width:min(88vw,82vh,590px)}
   #tela pre{font-size:6.2cqw;line-height:1}
 }
+/* TV: reserva espaço inferior para os botões de continuar, sem sobreposição */
+#p.crt{top:6%!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;max-height:none!important;height:auto!important;overflow-y:auto}
 </style><div id="orientacao" role="alert" aria-live="polite" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="54" rx="4"/><path d="M28 11h8M29 52h6"/></svg><div>Coloque o celular<br>no modo horizontal<br>para continuar.</div></div>
 <div id="intro"><div class="cena" id="piso"></div><div class="cena" id="palco"><div id="tvbox"><div id="tela"><canvas width="96" height="72"></canvas><pre>PLAY ▶
 SP<b>VCR TAPE
@@ -435,7 +437,7 @@ function vida(dt){if(!sel)return;dt*=VEL;const o=sel,a=o.a,t=performance.now()/1
 const calmo={matches:false};
 function iniciarCreditos(){if(cred)return;fechar();anim.length=0;fim=true;arr=null;
 cred={v:{ox:0,oy:0},espera:0,foco:0,passos:null};cred.v.alvo={p:pos.clone(),c:olho.clone(),ox:0,oy:0};voar(cred.v.alvo,1);
-cred.passos=roteiro();musicaCreditos();menu(bt('Sair dos créditos',sairCreditos))}
+cred.passos=roteiro();musicaCreditos();menu()}
 function sairCreditos(){if(!cred)return;apagarFinal();musicaSala();arrumar();cred=null;credFoco=1;cp.className='';cp.replaceChildren();C.clearViewOffset();fim=false;sel=null;fechar()}
 function credTick(dt){credFoco+=(cred.foco-credFoco)*Math.min(1,dt*VEL*5);vida(dt);if(!cred.passos)return;let d=dt*VEL;
 if(!m2.paused){d=Math.max(0,m2.currentTime-(cred.rel||0));cred.rel=m2.currentTime}cred.espera-=d;
@@ -557,9 +559,9 @@ function*encerramento(){estado='CREDITS_FINISHED';sel=null;conf.visible=false;pa
  while(!m2.paused&&!m2.ended)yield .05;
  estado='BIRTHDAY_AUDIO';let falhou=false,fase='';m3.muted=false;m3.volume=VOL;m3.currentTime=0;
  const tocar=()=>m3.play().catch(e=>{if(e.name!=='NotAllowedError'){falhou=true;console.warn('audio3.mp3 não tocou',e)}});tocar();yield 1.2;
- while(!m3.ended&&!falhou&&!m3.error){const f=m3.paused?'parado':'tocando';if(f!==fase){fase=f;if(f==='parado'){const p=bt('Tocar parabéns',tocar);p.className='sopro';menu(p,bt('Sair',sairCreditos))}else menu(bt('Sair',sairCreditos))}yield .1}
+ while(!m3.ended&&!falhou&&!m3.error){const f=m3.paused?'parado':'tocando';if(f!==fase){fase=f;if(f==='parado'){const p=bt('Tocar parabéns',tocar);p.className='sopro';menu(p)}else menu()}yield .1}
  if(m3.ended){const m4=$('m4');m4.muted=false;m4.volume=VOL;m4.currentTime=0;m4.play().catch(e=>console.warn('audio4.mp3 não tocou',e))}
- estado='WAITING_FOR_BLOW';const bs=bt('Assoprar as velas',()=>{bs.disabled=true;soprar()});bs.className='sopro';menu(bs,bt('Sair',sairCreditos));
+ estado='WAITING_FOR_BLOW';const bs=bt('Assoprar as velas',()=>{bs.disabled=true;soprar()});bs.className='sopro';menu(bs);
  while(estado==='WAITING_FOR_BLOW')yield .05;
  yield 2.2;estado='ROOM_ILLUMINATING';luzT=0;yield 4;
  estado='FINAL_REVEAL';faiscas();voar({p:new T.Vector3(0,2.3,deitado()?2:3.4),c,ox:0,oy:0},3.5);yield 4;

@@ -53,11 +53,15 @@ jobs:
            });
           }
           """
-          start = '(async()=>{\\n await espera(1800);'
           if 'await aguardarHorizontal();' not in s:
-              if start not in s:
-                  raise SystemExit("Startup insertion point not found")
-              s = s.replace(start, gate + '(async()=>{\\n await aguardarHorizontal();\\n await espera(1800);', 1)
+              start_pos = s.rfind('(async()=>{')
+              if start_pos < 0:
+                  raise SystemExit("Startup function not found")
+              s = s[:start_pos] + gate + s[start_pos:]
+              call_pos = s.find('await espera(1800);', start_pos + len(gate))
+              if call_pos < 0:
+                  raise SystemExit("Startup delay not found")
+              s = s[:call_pos] + 'await aguardarHorizontal();' + s[call_pos:]
           p.write_text(s, encoding="utf-8")
           PY
       - name: Commit updated site and clean temporary files
